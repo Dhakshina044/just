@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Railway Ticket Booking</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+  body { background: #f0f2f5; color:#222; }
+  header { background: linear-gradient(90deg,#1a3c6e,#2a5298); color:#fff; padding: 18px 30px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size: 22px; }
+  header .tag { font-size: 13px; opacity: 0.85; }
+  .container { max-width: 950px; margin: 25px auto; padding: 0 15px; }
+  .card { background:#fff; border-radius:10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); padding: 22px; margin-bottom: 20px; }
+  .card h2 { font-size: 18px; margin-bottom: 15px; color:#1a3c6e; border-bottom: 2px solid #eef1f5; padding-bottom: 8px; }
+  .row { display:flex; gap: 15px; flex-wrap: wrap; }
+  .field { flex:1; min-width: 180px; display:flex; flex-direction:column; }
+  .field label { font-size: 13px; margin-bottom: 5px; color:#555; font-weight:600; }
+  .field input, .field select { padding: 10px; border:1px solid #ccc; border-radius:6px; font-size:14px; }
+  .btn { background:#1a3c6e; color:#fff; border:none; padding: 11px 22px; border-radius:6px; cursor:pointer; font-size:14px; font-weight:600; margin-top: 15px; }
+  .btn:hover { background:#14305a; }
+  .btn-secondary { background:#fff; color:#1a3c6e; border:1px solid #1a3c6e; }
+  .btn-secondary:hover { background:#eef1f5; }
+  .train-list { display:flex; flex-direction:column; gap:12px; }
+  .train-item { border:1px solid #e0e4ea; border-radius:8px; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+  .train-item:hover { border-color:#1a3c6e; background:#f8faff; }
+  .train-info h3 { font-size:15px; color:#1a3c6e; }
+  .train-info p { font-size:13px; color:#666; margin-top:3px; }
+  .train-classes { display:flex; gap:8px; flex-wrap:wrap; }
+  .class-pill { border:1px solid #1a3c6e; color:#1a3c6e; font-size:12px; padding:6px 10px; border-radius:20px; cursor:pointer; background:#fff; }
+  .class-pill.selected { background:#1a3c6e; color:#fff; }
+  .passenger-block { border:1px dashed #ccc; border-radius:8px; padding:14px; margin-bottom:12px; position:relative; }
+  .remove-pax { position:absolute; top:10px; right:10px; background:#e74c3c; color:#fff; border:none; border-radius:50%; width:22px; height:22px; cursor:pointer; font-size:12px; }
+  .hidden { display:none; }
+  .summary-line { display:flex; justify-content:space-between; padding:6px 0; font-size:14px; }
+  .summary-line.total { font-weight:700; font-size:16px; border-top:1px solid #eee; margin-top:8px; padding-top:10px; color:#1a3c6e; }
+  .ticket { background: linear-gradient(135deg,#1a3c6e,#2a5298); color:#fff; border-radius:10px; padding:25px; }
+  .ticket .pnr { font-size:22px; font-weight:700; letter-spacing:1px; }
+  .ticket-row { display:flex; justify-content:space-between; margin-top:14px; padding-top:14px; border-top:1px dashed rgba(255,255,255,0.4); }
+  .ticket-row div p:first-child { font-size:12px; opacity:0.8; }
+  .ticket-row div p:last-child { font-size:15px; font-weight:600; margin-top:3px; }
+  .status-msg { padding:10px; border-radius:6px; margin-top:10px; font-size:13px; }
+  .status-msg.error { background:#fdecea; color:#c0392b; }
+  .step-indicator { display:flex; justify-content:center; gap:30px; margin-bottom:20px; }
+  .step { font-size:13px; color:#999; padding-bottom:6px; border-bottom:3px solid transparent; }
+  .step.active { color:#1a3c6e; font-weight:700; border-color:#1a3c6e; }
+  footer { text-align:center; padding: 20px; font-size:12px; color:#888; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🚆 IndiaRail Booking</h1>
+  <div class="tag">Book train tickets in minutes</div>
+</header>
+
+<div class="container">
+
+  <div class="step-indicator">
+    <div class="step active" id="step1Label">1. Search</div>
+    <div class="step" id="step2Label">2. Select Train</div>
+    <div class="step" id="step3Label">3. Passengers</div>
+    <div class="step" id="step4Label">4. Confirmation</div>
+  </div>
+
+  <!-- STEP 1: SEARCH -->
+  <div class="card" id="searchCard">
+    <h2>Search Trains</h2>
+    <div class="row">
+      <div class="field">
+        <label>From</label>
+        <select id="fromStation">
+          <option>Chennai Central (MAS)</option>
+          <option>Bengaluru City (SBC)</option>
+          <option>Coimbatore Jn (CBE)</option>
+          <option>Madurai Jn (MDU)</option>
+          <option>Trichy Jn (TPJ)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>To</label>
+        <select id="toStation">
+          <option>Bengaluru City (SBC)</option>
+          <option>Chennai Central (MAS)</option>
+          <option>Coimbatore Jn (CBE)</option>
+          <option>Madurai Jn (MDU)</option>
+          <option>Trichy Jn (TPJ)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Date of Journey</label>
+        <input type="date" id="journeyDate">
+      </div>
+    </div>
+    <button class="btn" onclick="searchTrains()">Search Trains</button>
+    <div id="searchError"></div>
+  </div>
+
+  <!-- STEP 2: TRAIN LIST -->
+  <div class="card hidden" id="trainListCard">
+    <h2>Available Trains</h2>
+    <div class="train-list" id="trainList"></div>
+  </div>
+
+  <!-- STEP 3: PASSENGER DETAILS -->
+  <div class="card hidden" id="passengerCard">
+    <h2>Passenger Details</h2>
+    <div id="passengerContainer"></div>
+    <button class="btn btn-secondary" onclick="addPassenger()">+ Add Passenger</button>
+
+    <div class="row" style="margin-top:18px;">
+      <div class="field">
+        <label>Contact Mobile Number</label>
+        <input type="tel" id="mobile" placeholder="10 digit mobile number" maxlength="10">
+      </div>
+      <div class="field">
+        <label>Contact Email</label>
+        <input type="email" id="email" placeholder="you@example.com">
+      </div>
+    </div>
+
+    <div class="card" style="background:#f8faff; margin-top:18px; box-shadow:none;">
+      <h2 style="font-size:15px;">Fare Summary</h2>
+      <div id="fareSummary"></div>
+    </div>
+
+    <div id="passengerError"></div>
+    <button class="btn" onclick="confirmBooking()">Proceed to Pay & Confirm</button>
+  </div>
+
+  <!-- STEP 4: CONFIRMATION -->
+  <div class="card hidden" id="confirmCard">
+    <h2>Booking Confirmed ✅</h2>
+    <div class="ticket" id="ticketBox"></div>
+    <button class="btn btn-secondary" style="margin-top:18px;" onclick="resetBooking()">Book Another Ticket</button>
+  </div>
+
+</div>
+
+<footer>Demo application for learning purposes. Not connected to real IRCTC / booking systems.</footer>
+
+<script>
+  // ---------- Sample data ----------
+  const trainDB = [
+    { no: "12658", name: "Bengaluru Mail", dep: "22:00", arr: "06:15", dur: "8h 15m", classes: { "SL": 450, "3A": 1150, "2A": 1650, "1A": 2750 } },
+    { no: "12007", name: "Shatabdi Express", dep: "06:00", arr: "11:30", dur: "5h 30m", classes: { "CC": 950, "EC": 1850 } },
+    { no: "16022", name: "Kaveri Express", dep: "21:30", arr: "05:45", dur: "8h 15m", classes: { "SL": 420, "3A": 1080, "2A": 1550 } },
+    { no: "12639", name: "Brindavan Express", dep: "07:50", arr: "13:45", dur: "5h 55m", classes: { "CC": 380, "2S": 130 } }
+  ];
+
+  let selectedTrain = null;
+  let selectedClass = null;
+  let selectedFare = 0;
+  let passengerCount = 0;
+
+  // default journey date = tomorrow
+  const dateInput = document.getElementById('journeyDate');
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  dateInput.value = tomorrow.toISOString().split('T')[0];
+  dateInput.min = new Date().toISOString().split('T')[0];
+
+  function setStep(n) {
+    ['searchCard','trainListCard','passengerCard','confirmCard'].forEach((id,i)=>{
+      document.getElementById(id).classList.toggle('hidden', i !== n);
+    });
+    ['step1Label','step2Label','step3Label','step4Label'].forEach((id,i)=>{
+      document.getElementById(id).classList.toggle('active', i === n);
+    });
+  }
+
+  function searchTrains() {
+    const from = document.getElementById('fromStation').value;
+    const to = document.getElementById('toStation').value;
+    const errBox = document.getElementById('searchError');
+    errBox.innerHTML = '';
+
+    if (from === to) {
+      errBox.innerHTML = '<div class="status-msg error">Departure and destination station cannot be the same.</div>';
+      return;
+    }
+
+    const listEl = document.getElementById('trainList');
+    listEl.innerHTML = '';
+    trainDB.forEach(train => {
+      const div = document.createElement('div');
+      div.className = 'train-item';
+      const classesHtml = Object.keys(train.classes).map(cls =>
+        `<div class="class-pill" data-train="${train.no}" data-class="${cls}" onclick="selectClass('${train.no}','${cls}',this)">${cls} ₹${train.classes[cls]}</div>`
+      ).join('');
+      div.innerHTML = `
+        <div class="train-info">
+          <h3>${train.name} (${train.no})</h3>
+          <p>${from} → ${to} | Dep ${train.dep} - Arr ${train.arr} (${train.dur})</p>
+        </div>
+        <div class="train-classes">${classesHtml}</div>
+      `;
+      listEl.appendChild(div);
+    });
+
+    setStep(1);
+  }
+
+  function selectClass(trainNo, cls, el) {
+    document.querySelectorAll('.class-pill').forEach(p => p.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedTrain = trainDB.find(t => t.no === trainNo);
+    selectedClass = cls;
+    selectedFare = selectedTrain.classes[cls];
+
+    passengerCount = 0;
+    document.getElementById('passengerContainer').innerHTML = '';
+    addPassenger();
+    setStep(2);
+    updateFareSummary();
+  }
+
+  function addPassenger() {
+    passengerCount++;
+    const container = document.getElementById('passengerContainer');
+    const block = document.createElement('div');
+    block.className = 'passenger-block';
+    block.dataset.id = passengerCount;
+    block.innerHTML = `
+      ${passengerCount > 1 ? `<button class="remove-pax" onclick="removePassenger(this)">✕</button>` : ''}
+      <div class="row">
+        <div class="field">
+          <label>Passenger ${passengerCount} Name</label>
+          <input type="text" class="pax-name" placeholder="Full name">
+        </div>
+        <div class="field">
+          <label>Age</label>
+          <input type="number" class="pax-age" min="1" max="120" placeholder="Age">
+        </div>
+        <div class="field">
+          <label>Gender</label>
+          <select class="pax-gender">
+            <option>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+    `;
+    container.appendChild(block);
+    updateFareSummary();
+  }
+
+  function removePassenger(btn) {
+    btn.parentElement.remove();
+    updateFareSummary();
+  }
+
+  function updateFareSummary() {
+    const paxBlocks = document.querySelectorAll('.passenger-block').length;
+    const base = selectedFare * paxBlocks;
+    const convenienceFee = Math.round(base * 0.02) + 20;
+    const gst = Math.round(base * 0.05);
+    const total = base + convenienceFee + gst;
+
+    document.getElementById('fareSummary').innerHTML = `
+      <div class="summary-line"><span>Train / Class</span><span>${selectedTrain.name} - ${selectedClass}</span></div>
+      <div class="summary-line"><span>Base Fare (${paxBlocks} x ₹${selectedFare})</span><span>₹${base}</span></div>
+      <div class="summary-line"><span>Convenience Fee</span><span>₹${convenienceFee}</span></div>
+      <div class="summary-line"><span>GST</span><span>₹${gst}</span></div>
+      <div class="summary-line total"><span>Total Payable</span><span>₹${total}</span></div>
+    `;
+  }
+
+  // recalc fare summary whenever a passenger is added/removed
+  document.getElementById('passengerContainer').addEventListener('input', updateFareSummary);
+
+  function confirmBooking() {
+    const errBox = document.getElementById('passengerError');
+    errBox.innerHTML = '';
+
+    const names = document.querySelectorAll('.pax-name');
+    const ages = document.querySelectorAll('.pax-age');
+    const mobile = document.getElementById('mobile').value.trim();
+    const email = document.getElementById('email').value.trim();
+
+    for (let i = 0; i < names.length; i++) {
+      if (!names[i].value.trim() || !ages[i].value) {
+        errBox.innerHTML = '<div class="status-msg error">Please fill in all passenger names and ages.</div>';
+        return;
+      }
+    }
+    if (!/^[0-9]{10}$/.test(mobile)) {
+      errBox.innerHTML = '<div class="status-msg error">Please enter a valid 10 digit mobile number.</div>';
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      errBox.innerHTML = '<div class="status-msg error">Please enter a valid email address.</div>';
+      return;
+    }
+
+    const pnr = 'PNR' + Math.floor(1000000000 + Math.random() * 8999999999).toString().slice(0,10);
+    const paxCount = names.length;
+    const base = selectedFare * paxCount;
+    const total = base + Math.round(base * 0.02) + 20 + Math.round(base * 0.05);
+    const from = document.getElementById('fromStation').value;
+    const to = document.getElementById('toStation').value;
+    const date = document.getElementById('journeyDate').value;
+
+    let paxListHtml = '';
+    names.forEach((n, i) => {
+      paxListHtml += `<div class="ticket-row"><div><p>Passenger ${i+1}</p><p>${n.value}, ${ages[i].value} yrs</p></div><div><p>Seat</p><p>${selectedClass}-${Math.floor(Math.random()*72)+1}</p></div></div>`;
+    });
+
+    document.getElementById('ticketBox').innerHTML = `
+      <div class="pnr">${pnr}</div>
+      <div class="ticket-row">
+        <div><p>Train</p><p>${selectedTrain.name} (${selectedTrain.no})</p></div>
+        <div><p>Class</p><p>${selectedClass}</p></div>
+      </div>
+      <div class="ticket-row">
+        <div><p>From</p><p>${from}</p></div>
+        <div><p>To</p><p>${to}</p></div>
+      </div>
+      <div class="ticket-row">
+        <div><p>Date of Journey</p><p>${date}</p></div>
+        <div><p>Departure</p><p>${selectedTrain.dep}</p></div>
+      </div>
+      ${paxListHtml}
+      <div class="ticket-row">
+        <div><p>Contact</p><p>${mobile} | ${email}</p></div>
+        <div><p>Amount Paid</p><p>₹${total}</p></div>
+      </div>
+    `;
+    setStep(3);
+  }
+
+  function resetBooking() {
+    document.getElementById('passengerContainer').innerHTML = '';
+    document.getElementById('mobile').value = '';
+    document.getElementById('email').value = '';
+    document.getElementById('searchError').innerHTML = '';
+    setStep(0);
+  }
+</script>
+
+</body>
+</html>
